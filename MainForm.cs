@@ -36,8 +36,7 @@ public sealed class MainForm : Form
     private readonly TextBox _directorBox = new();
     private readonly TextBox _commentBox = new();
     private readonly DataGridView _itemsGrid = new();
-    private readonly StatusStrip _statusStrip = new();
-    private readonly ToolStripStatusLabel _statusLabel = new();
+    private readonly Label _statusLabel = new();
 
     public MainForm(ServiceReportRepository repository)
     {
@@ -63,16 +62,22 @@ public sealed class MainForm : Form
         var editor = BuildEditor();
 
         browser.Location = new Point(12, 12);
-        browser.Size = new Size(300, 780);
+        browser.Size = new Size(300, 760);
 
         editor.Location = new Point(324, 12);
-        editor.Size = new Size(960, 780);
+        editor.Size = new Size(960, 760);
 
         Controls.Add(browser);
         Controls.Add(editor);
-        _statusStrip.Dock = DockStyle.Bottom;
-        _statusStrip.Items.Add(_statusLabel);
-        Controls.Add(_statusStrip);
+        _statusLabel.Name = "lblStatusMessage";
+        _statusLabel.Location = new Point(12, 780);
+        _statusLabel.Size = new Size(1272, 28);
+        _statusLabel.BorderStyle = BorderStyle.FixedSingle;
+        _statusLabel.BackColor = Color.White;
+        _statusLabel.ForeColor = MutedColor;
+        _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _statusLabel.Padding = new Padding(6, 0, 6, 0);
+        Controls.Add(_statusLabel);
         ResumeLayout(false);
     }
 
