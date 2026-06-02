@@ -168,20 +168,11 @@ public sealed class MainForm : Form
             BorderStyle = BorderStyle.FixedSingle
         };
 
-        var header = new Label
-        {
-            Name = "lblTitle",
-            Text = "Service Report",
-            Font = new Font(Font.FontFamily, 22, FontStyle.Bold),
-            ForeColor = TextColor,
-            Location = new Point(16, 10),
-            Size = new Size(900, 42)
-        };
         var subheader = new Label
         {
             Name = "lblSubtitle",
             Text = "Customer details, equipment, service work, and approval in one workspace.",
-            Location = new Point(18, 52),
+            Location = new Point(18, 18),
             Size = new Size(900, 24),
             ForeColor = MutedColor,
         };
@@ -197,7 +188,7 @@ public sealed class MainForm : Form
             Location = new Point(878, 16),
             Size = new Size(72, 30)
         };
-        panel.Controls.AddRange([header, subheader, statusBadge]);
+        panel.Controls.AddRange([subheader, statusBadge]);
         panel.Controls.Add(BuildActionButtons());
         panel.Controls.Add(BuildDetailsPanel());
         panel.Controls.Add(BuildItemsPanel());
@@ -208,7 +199,7 @@ public sealed class MainForm : Form
 
     private Control BuildDetailsPanel()
     {
-        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 132), new Size(934, 178));
+        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 104), new Size(934, 178));
 
         _typeBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _typeBox.DataSource = Enum.GetValues<ReportType>();
@@ -264,7 +255,7 @@ public sealed class MainForm : Form
 
     private Control BuildItemsPanel()
     {
-        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 326), new Size(934, 300));
+        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 298), new Size(934, 300));
         _itemsGrid.Name = "gridWorkItems";
         _itemsGrid.Location = new Point(14, 28);
         _itemsGrid.Size = new Size(906, 262);
@@ -296,7 +287,7 @@ public sealed class MainForm : Form
 
     private Control BuildSummaryPanel()
     {
-        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 644), new Size(934, 108));
+        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 616), new Size(934, 108));
 
         _doneBox.Name = "chkDone";
         _noteBox.Name = "txtNote";
@@ -337,7 +328,7 @@ public sealed class MainForm : Form
         var buttons = new Panel
         {
             Name = "pnlActionButtons",
-            Location = new Point(16, 82),
+            Location = new Point(16, 50),
             Size = new Size(430, 42)
         };
         var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 4), Size = new Size(96, 34) };
