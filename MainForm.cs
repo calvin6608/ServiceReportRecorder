@@ -172,17 +172,17 @@ public sealed class MainForm : Form
         {
             Name = "lblTitle",
             Text = "Service Report",
-            Font = new Font(Font.FontFamily, 18, FontStyle.Bold),
+            Font = new Font(Font.FontFamily, 24, FontStyle.Bold),
             ForeColor = TextColor,
-            Location = new Point(16, 12),
-            Size = new Size(420, 36)
+            Location = new Point(16, 10),
+            Size = new Size(580, 46)
         };
         var subheader = new Label
         {
             Name = "lblSubtitle",
             Text = "Customer details, equipment, service work, and approval in one workspace.",
-            Location = new Point(18, 48),
-            Size = new Size(620, 22),
+            Location = new Point(18, 58),
+            Size = new Size(680, 24),
             ForeColor = MutedColor,
         };
 
@@ -337,7 +337,7 @@ public sealed class MainForm : Form
         var buttons = new Panel
         {
             Name = "pnlActionButtons",
-            Location = new Point(352, 68),
+            Location = new Point(620, 50),
             Size = new Size(520, 46)
         };
         var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(96, 34) };
