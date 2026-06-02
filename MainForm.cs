@@ -120,7 +120,7 @@ public sealed class MainForm : Form
 
         _reportList.Name = "gridReportList";
         _reportList.Location = new Point(12, 88);
-        _reportList.Size = new Size(274, 596);
+        _reportList.Size = new Size(274, 620);
         _reportList.ReadOnly = true;
         _reportList.AllowUserToAddRows = false;
         _reportList.AllowUserToDeleteRows = false;
@@ -144,16 +144,16 @@ public sealed class MainForm : Form
         _reportList.CellDoubleClick += (_, _) => LoadSelectedReport();
         panel.Controls.Add(_reportList);
 
-        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 694), Size = new Size(88, 34) };
-        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(108, 694), Size = new Size(88, 34) };
-        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(12, 736), Size = new Size(104, 34) };
+        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 724), Size = new Size(84, 34) };
+        var saveBrowserButton = new Button { Name = "btnBrowserSave", Text = "Save", Location = new Point(104, 724), Size = new Size(84, 34) };
+        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(196, 724), Size = new Size(90, 34) };
         StyleSecondaryButton(loadButton);
-        StylePrimaryButton(newButton);
+        StylePrimaryButton(saveBrowserButton);
         StyleSecondaryButton(deleteButton);
         loadButton.Click += (_, _) => LoadSelectedReport();
-        newButton.Click += (_, _) => NewReport();
+        saveBrowserButton.Click += (_, _) => SaveReport();
         deleteButton.Click += (_, _) => DeleteSelectedReport();
-        panel.Controls.AddRange([loadButton, newButton, deleteButton]);
+        panel.Controls.AddRange([loadButton, saveBrowserButton, deleteButton]);
 
         return panel;
     }
