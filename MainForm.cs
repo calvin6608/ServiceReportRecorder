@@ -198,10 +198,10 @@ public sealed class MainForm : Form
             Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
         panel.Controls.AddRange([header, subheader, statusBadge]);
+        panel.Controls.Add(BuildActionButtons());
         panel.Controls.Add(BuildDetailsPanel());
         panel.Controls.Add(BuildItemsPanel());
         panel.Controls.Add(BuildSummaryPanel());
-        panel.Controls.Add(BuildActionButtons());
 
         return panel;
     }
@@ -340,13 +340,13 @@ public sealed class MainForm : Form
         var buttons = new Panel
         {
             Name = "pnlActionButtons",
-            Location = new Point(16, 754),
-            Size = new Size(934, 42),
-            Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+            Location = new Point(524, 48),
+            Size = new Size(426, 42),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
-        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(784, 6), Size = new Size(130, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(642, 6), Size = new Size(136, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(550, 6), Size = new Size(86, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(86, 32) };
+        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(98, 6), Size = new Size(136, 32) };
+        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(246, 6), Size = new Size(130, 32) };
         StyleSecondaryButton(exportPdfButton);
         StyleSecondaryButton(exportExcelButton);
         StylePrimaryButton(saveButton);
