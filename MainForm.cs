@@ -164,7 +164,7 @@ public sealed class MainForm : Form
         {
             Name = "pnlEditor",
             BackColor = Color.White,
-            AutoScroll = true,
+            AutoScroll = false,
             BorderStyle = BorderStyle.FixedSingle
         };
 
@@ -172,17 +172,17 @@ public sealed class MainForm : Form
         {
             Name = "lblTitle",
             Text = "Service Report",
-            Font = new Font(Font.FontFamily, 24, FontStyle.Bold),
+            Font = new Font(Font.FontFamily, 22, FontStyle.Bold),
             ForeColor = TextColor,
             Location = new Point(16, 10),
-            Size = new Size(580, 46)
+            Size = new Size(900, 42)
         };
         var subheader = new Label
         {
             Name = "lblSubtitle",
             Text = "Customer details, equipment, service work, and approval in one workspace.",
-            Location = new Point(18, 58),
-            Size = new Size(680, 24),
+            Location = new Point(18, 52),
+            Size = new Size(900, 24),
             ForeColor = MutedColor,
         };
 
@@ -208,7 +208,7 @@ public sealed class MainForm : Form
 
     private Control BuildDetailsPanel()
     {
-        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 112), new Size(934, 178));
+        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 132), new Size(934, 178));
 
         _typeBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _typeBox.DataSource = Enum.GetValues<ReportType>();
@@ -264,10 +264,10 @@ public sealed class MainForm : Form
 
     private Control BuildItemsPanel()
     {
-        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 306), new Size(934, 320));
+        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 326), new Size(934, 300));
         _itemsGrid.Name = "gridWorkItems";
         _itemsGrid.Location = new Point(14, 28);
-        _itemsGrid.Size = new Size(906, 282);
+        _itemsGrid.Size = new Size(906, 262);
         _itemsGrid.Font = Font;
         _itemsGrid.AutoGenerateColumns = false;
         _itemsGrid.AllowUserToAddRows = true;
@@ -296,7 +296,7 @@ public sealed class MainForm : Form
 
     private Control BuildSummaryPanel()
     {
-        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 642), new Size(934, 108));
+        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 644), new Size(934, 108));
 
         _doneBox.Name = "chkDone";
         _noteBox.Name = "txtNote";
@@ -337,12 +337,12 @@ public sealed class MainForm : Form
         var buttons = new Panel
         {
             Name = "pnlActionButtons",
-            Location = new Point(620, 50),
-            Size = new Size(520, 46)
+            Location = new Point(16, 82),
+            Size = new Size(430, 42)
         };
-        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(96, 34) };
-        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(108, 6), Size = new Size(144, 34) };
-        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(264, 6), Size = new Size(136, 34) };
+        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 4), Size = new Size(96, 34) };
+        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(108, 4), Size = new Size(144, 34) };
+        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(264, 4), Size = new Size(136, 34) };
         StyleSecondaryButton(exportPdfButton);
         StyleSecondaryButton(exportExcelButton);
         StylePrimaryButton(saveButton);
