@@ -99,14 +99,14 @@ public sealed class MainForm : Form
         _searchBox.Name = "txtSearch";
         _searchBox.PlaceholderText = "Search company, report no., model...";
         _searchBox.Location = new Point(12, 48);
-        _searchBox.Size = new Size(190, 26);
+        _searchBox.Size = new Size(178, 28);
         StyleTextInput(_searchBox);
         var searchButton = new Button
         {
             Name = "btnSearch",
             Text = "Search",
-            Location = new Point(210, 46),
-            Size = new Size(76, 30)
+            Location = new Point(198, 46),
+            Size = new Size(88, 32)
         };
         StyleSecondaryButton(searchButton);
         searchButton.Click += (_, _) => RefreshReportList();
@@ -115,7 +115,7 @@ public sealed class MainForm : Form
 
         _reportList.Name = "gridReportList";
         _reportList.Location = new Point(12, 88);
-        _reportList.Size = new Size(274, 620);
+        _reportList.Size = new Size(274, 596);
         _reportList.ReadOnly = true;
         _reportList.AllowUserToAddRows = false;
         _reportList.AllowUserToDeleteRows = false;
@@ -139,9 +139,9 @@ public sealed class MainForm : Form
         _reportList.CellDoubleClick += (_, _) => LoadSelectedReport();
         panel.Controls.Add(_reportList);
 
-        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 716), Size = new Size(76, 32) };
-        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(94, 716), Size = new Size(76, 32) };
-        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(12, 754), Size = new Size(88, 32) };
+        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 694), Size = new Size(88, 34) };
+        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(108, 694), Size = new Size(88, 34) };
+        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(12, 736), Size = new Size(104, 34) };
         StyleSecondaryButton(loadButton);
         StylePrimaryButton(newButton);
         StyleSecondaryButton(deleteButton);
@@ -333,11 +333,11 @@ public sealed class MainForm : Form
         {
             Name = "pnlActionButtons",
             Location = new Point(352, 68),
-            Size = new Size(520, 42)
+            Size = new Size(520, 46)
         };
-        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(90, 32) };
-        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(102, 6), Size = new Size(132, 32) };
-        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(246, 6), Size = new Size(122, 32) };
+        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(96, 34) };
+        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(108, 6), Size = new Size(144, 34) };
+        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(264, 6), Size = new Size(136, 34) };
         StyleSecondaryButton(exportPdfButton);
         StyleSecondaryButton(exportExcelButton);
         StylePrimaryButton(saveButton);
@@ -402,7 +402,8 @@ public sealed class MainForm : Form
         button.BackColor = AccentColor;
         button.ForeColor = Color.White;
         button.Font = new Font(baseFont, FontStyle.Bold);
-        button.Padding = new Padding(8, 3, 8, 3);
+        button.TextAlign = ContentAlignment.MiddleCenter;
+        button.Padding = Padding.Empty;
     }
 
     private static void StyleSecondaryButton(Button button)
@@ -413,7 +414,8 @@ public sealed class MainForm : Form
         button.BackColor = Color.White;
         button.ForeColor = TextColor;
         button.Font = new Font(baseFont, FontStyle.Bold);
-        button.Padding = new Padding(8, 3, 8, 3);
+        button.TextAlign = ContentAlignment.MiddleCenter;
+        button.Padding = Padding.Empty;
     }
 
     private void NewReport()
