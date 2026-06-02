@@ -45,7 +45,8 @@ public sealed class MainForm : Form
         Text = "Sunwell Global Service Report Recorder";
         Width = 1320;
         Height = 860;
-        MinimumSize = new Size(1120, 760);
+        MinimumSize = new Size(1320, 860);
+        AutoScroll = false;
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 9F);
         BackColor = Color.FromArgb(238, 242, 245);
@@ -62,12 +63,10 @@ public sealed class MainForm : Form
         var editor = BuildEditor();
 
         browser.Location = new Point(12, 12);
-        browser.Size = new Size(300, 796);
-        browser.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+        browser.Size = new Size(300, 780);
 
         editor.Location = new Point(324, 12);
-        editor.Size = new Size(960, 796);
-        editor.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        editor.Size = new Size(960, 780);
 
         Controls.Add(browser);
         Controls.Add(editor);
@@ -101,15 +100,13 @@ public sealed class MainForm : Form
         _searchBox.PlaceholderText = "Search company, report no., model...";
         _searchBox.Location = new Point(12, 48);
         _searchBox.Size = new Size(190, 26);
-        _searchBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         StyleTextInput(_searchBox);
         var searchButton = new Button
         {
             Name = "btnSearch",
             Text = "Search",
             Location = new Point(210, 46),
-            Size = new Size(76, 30),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            Size = new Size(76, 30)
         };
         StyleSecondaryButton(searchButton);
         searchButton.Click += (_, _) => RefreshReportList();
@@ -119,7 +116,6 @@ public sealed class MainForm : Form
         _reportList.Name = "gridReportList";
         _reportList.Location = new Point(12, 88);
         _reportList.Size = new Size(274, 620);
-        _reportList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         _reportList.ReadOnly = true;
         _reportList.AllowUserToAddRows = false;
         _reportList.AllowUserToDeleteRows = false;
@@ -143,9 +139,9 @@ public sealed class MainForm : Form
         _reportList.CellDoubleClick += (_, _) => LoadSelectedReport();
         panel.Controls.Add(_reportList);
 
-        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 716), Size = new Size(76, 32), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(94, 716), Size = new Size(76, 32), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(12, 754), Size = new Size(88, 32), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 716), Size = new Size(76, 32) };
+        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(94, 716), Size = new Size(76, 32) };
+        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(12, 754), Size = new Size(88, 32) };
         StyleSecondaryButton(loadButton);
         StylePrimaryButton(newButton);
         StyleSecondaryButton(deleteButton);
@@ -194,8 +190,7 @@ public sealed class MainForm : Form
             ForeColor = AccentDarkColor,
             Font = new Font(Font, FontStyle.Bold),
             Location = new Point(878, 16),
-            Size = new Size(72, 30),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            Size = new Size(72, 30)
         };
         panel.Controls.AddRange([header, subheader, statusBadge]);
         panel.Controls.Add(BuildActionButtons());
@@ -208,7 +203,7 @@ public sealed class MainForm : Form
 
     private Control BuildDetailsPanel()
     {
-        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 84), new Size(934, 178));
+        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 112), new Size(934, 178));
 
         _typeBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _typeBox.DataSource = Enum.GetValues<ReportType>();
@@ -264,12 +259,10 @@ public sealed class MainForm : Form
 
     private Control BuildItemsPanel()
     {
-        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 278), new Size(934, 350));
-        container.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 306), new Size(934, 320));
         _itemsGrid.Name = "gridWorkItems";
         _itemsGrid.Location = new Point(14, 28);
-        _itemsGrid.Size = new Size(906, 312);
-        _itemsGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        _itemsGrid.Size = new Size(906, 282);
         _itemsGrid.Font = Font;
         _itemsGrid.AutoGenerateColumns = false;
         _itemsGrid.AllowUserToAddRows = true;
@@ -298,8 +291,7 @@ public sealed class MainForm : Form
 
     private Control BuildSummaryPanel()
     {
-        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 644), new Size(934, 108));
-        container.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 642), new Size(934, 108));
 
         _doneBox.Name = "chkDone";
         _noteBox.Name = "txtNote";
@@ -340,13 +332,12 @@ public sealed class MainForm : Form
         var buttons = new Panel
         {
             Name = "pnlActionButtons",
-            Location = new Point(524, 48),
-            Size = new Size(426, 42),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            Location = new Point(352, 68),
+            Size = new Size(520, 42)
         };
-        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(86, 32) };
-        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(98, 6), Size = new Size(136, 32) };
-        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(246, 6), Size = new Size(130, 32) };
+        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 6), Size = new Size(90, 32) };
+        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(102, 6), Size = new Size(132, 32) };
+        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(246, 6), Size = new Size(122, 32) };
         StyleSecondaryButton(exportPdfButton);
         StyleSecondaryButton(exportExcelButton);
         StylePrimaryButton(saveButton);
