@@ -9,13 +9,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        var databasePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SunwellGlobal",
-            "ServiceReports",
-            "service-reports.db");
-
-        Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
+        var databasePath = Path.Combine(AppContext.BaseDirectory, "service-reports.db");
         var repository = new ServiceReportRepository(databasePath);
         repository.Initialize();
 

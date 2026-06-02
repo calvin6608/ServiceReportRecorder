@@ -5,7 +5,7 @@ This independent solution is a Windows desktop application for recording service
 ## Features
 
 - Records customer details, report type, model number, completion state, notes, signatures, and line-item service work.
-- Stores all data locally in SQLite at `%LOCALAPPDATA%\SunwellGlobal\ServiceReports\service-reports.db`.
+- Stores all data locally in SQLite as `service-reports.db` in the same folder as the running program.
 - Searches saved reports by company, contact, report number, or model number.
 - Exports the current report to either:
   - Excel `.xlsx` using a styled landscape A4 worksheet.
