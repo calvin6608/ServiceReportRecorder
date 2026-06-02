@@ -57,64 +57,69 @@ public sealed class MainForm : Form
 
     private void BuildUi()
     {
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            Padding = new Padding(12),
-            BackColor = BackColor
-        };
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 340));
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        Controls.Add(root);
+        SuspendLayout();
+        var browser = BuildReportBrowser();
+        var editor = BuildEditor();
 
-        root.Controls.Add(BuildReportBrowser(), 0, 0);
-        root.Controls.Add(BuildEditor(), 1, 0);
+        browser.Location = new Point(12, 12);
+        browser.Size = new Size(300, 796);
+        browser.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
 
+        editor.Location = new Point(324, 12);
+        editor.Size = new Size(960, 796);
+        editor.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+
+        Controls.Add(browser);
+        Controls.Add(editor);
+        _statusStrip.Dock = DockStyle.Bottom;
         _statusStrip.Items.Add(_statusLabel);
         Controls.Add(_statusStrip);
+        ResumeLayout(false);
     }
 
     private Control BuildReportBrowser()
     {
-        var panel = new TableLayoutPanel
+        var panel = new Panel
         {
-            Dock = DockStyle.Fill,
-            RowCount = 4,
-            ColumnCount = 1,
-            Padding = new Padding(12),
-            BackColor = PanelColor
+            Name = "pnlReportBrowser",
+            BackColor = PanelColor,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var title = new Label
         {
+            Name = "lblSavedReports",
             Text = "Saved Reports",
             Font = new Font(Font.FontFamily, 13F, FontStyle.Bold),
             ForeColor = TextColor,
-            AutoSize = true,
-            Padding = new Padding(0, 0, 0, 8)
+            Location = new Point(12, 12),
+            Size = new Size(260, 28)
         };
-        panel.Controls.Add(title, 0, 0);
+        panel.Controls.Add(title);
 
-        var searchPanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Margin = new Padding(0, 0, 0, 10) };
-        searchPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        searchPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _searchBox.Name = "txtSearch";
         _searchBox.PlaceholderText = "Search company, report no., model...";
-        _searchBox.Dock = DockStyle.Fill;
+        _searchBox.Location = new Point(12, 48);
+        _searchBox.Size = new Size(190, 26);
+        _searchBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         StyleTextInput(_searchBox);
-        var searchButton = new Button { Text = "Search", AutoSize = true };
+        var searchButton = new Button
+        {
+            Name = "btnSearch",
+            Text = "Search",
+            Location = new Point(210, 46),
+            Size = new Size(76, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
         StyleSecondaryButton(searchButton);
         searchButton.Click += (_, _) => RefreshReportList();
-        searchPanel.Controls.Add(_searchBox, 0, 0);
-        searchPanel.Controls.Add(searchButton, 1, 0);
-        panel.Controls.Add(searchPanel, 0, 1);
+        panel.Controls.Add(_searchBox);
+        panel.Controls.Add(searchButton);
 
-        _reportList.Dock = DockStyle.Fill;
+        _reportList.Name = "gridReportList";
+        _reportList.Location = new Point(12, 88);
+        _reportList.Size = new Size(274, 620);
+        _reportList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         _reportList.ReadOnly = true;
         _reportList.AllowUserToAddRows = false;
         _reportList.AllowUserToDeleteRows = false;
@@ -136,99 +141,98 @@ public sealed class MainForm : Form
         _reportList.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Date", DataPropertyName = nameof(ServiceReport.ReportDate), Width = 85, DefaultCellStyle = new DataGridViewCellStyle { Format = "yyyy-MM-dd" } });
         _reportList.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Company", DataPropertyName = nameof(ServiceReport.Company), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
         _reportList.CellDoubleClick += (_, _) => LoadSelectedReport();
-        panel.Controls.Add(_reportList, 0, 2);
+        panel.Controls.Add(_reportList);
 
-        var browserButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(0, 10, 0, 0) };
-        var loadButton = new Button { Text = "Load", AutoSize = true };
-        var newButton = new Button { Text = "New", AutoSize = true };
-        var deleteButton = new Button { Text = "Delete", AutoSize = true };
+        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 716), Size = new Size(76, 32), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(94, 716), Size = new Size(76, 32), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(12, 754), Size = new Size(88, 32), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
         StyleSecondaryButton(loadButton);
         StylePrimaryButton(newButton);
         StyleSecondaryButton(deleteButton);
         loadButton.Click += (_, _) => LoadSelectedReport();
         newButton.Click += (_, _) => NewReport();
         deleteButton.Click += (_, _) => DeleteSelectedReport();
-        browserButtons.Controls.AddRange([loadButton, newButton, deleteButton]);
-        panel.Controls.Add(browserButtons, 0, 3);
+        panel.Controls.AddRange([loadButton, newButton, deleteButton]);
 
         return panel;
     }
 
     private Control BuildEditor()
     {
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, BackColor = Color.White, Padding = new Padding(14) };
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 125));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-        var headerPanel = new TableLayoutPanel
+        var panel = new Panel
         {
-            Dock = DockStyle.Top,
-            ColumnCount = 2,
-            RowCount = 1,
-            AutoSize = true,
-            Margin = new Padding(0, 0, 0, 10)
+            Name = "pnlEditor",
+            BackColor = Color.White,
+            AutoScroll = true,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        headerPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        headerPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         var header = new Label
         {
+            Name = "lblTitle",
             Text = "Service Report",
             Font = new Font(Font.FontFamily, 18, FontStyle.Bold),
             ForeColor = TextColor,
-            AutoSize = true,
-            Padding = new Padding(0, 0, 0, 4)
+            Location = new Point(16, 12),
+            Size = new Size(420, 36)
         };
         var subheader = new Label
         {
+            Name = "lblSubtitle",
             Text = "Customer details, equipment, service work, and approval in one workspace.",
-            AutoSize = true,
+            Location = new Point(18, 48),
+            Size = new Size(620, 22),
             ForeColor = MutedColor,
-            Dock = DockStyle.Top
         };
-        var headerText = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        headerText.Controls.AddRange([header, subheader]);
 
         var statusBadge = new Label
         {
+            Name = "lblStatusBadge",
             Text = "OPEN",
-            AutoSize = true,
+            TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.FromArgb(232, 243, 245),
             ForeColor = AccentDarkColor,
             Font = new Font(Font, FontStyle.Bold),
-            Padding = new Padding(12, 7, 12, 7),
-            Margin = new Padding(0, 4, 0, 0)
+            Location = new Point(878, 16),
+            Size = new Size(72, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
-        headerPanel.Controls.Add(headerText, 0, 0);
-        headerPanel.Controls.Add(statusBadge, 1, 0);
-        panel.Controls.Add(headerPanel, 0, 0);
-
-        panel.Controls.Add(BuildDetailsGrid(), 0, 1);
-        panel.Controls.Add(BuildItemsGrid(), 0, 2);
-        panel.Controls.Add(BuildSummaryGrid(), 0, 3);
-        panel.Controls.Add(BuildActionButtons(), 0, 4);
+        panel.Controls.AddRange([header, subheader, statusBadge]);
+        panel.Controls.Add(BuildDetailsPanel());
+        panel.Controls.Add(BuildItemsPanel());
+        panel.Controls.Add(BuildSummaryPanel());
+        panel.Controls.Add(BuildActionButtons());
 
         return panel;
     }
 
-    private Control BuildDetailsGrid()
+    private Control BuildDetailsPanel()
     {
-        var container = CreateSection("Customer And Equipment");
-        var grid = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 6, AutoSize = true, Padding = new Padding(10, 14, 10, 10), Font = Font };
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24));
+        var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 84), new Size(934, 178));
 
         _typeBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _typeBox.DataSource = Enum.GetValues<ReportType>();
         _reportDatePicker.Format = DateTimePickerFormat.Custom;
         _reportDatePicker.CustomFormat = "yyyy-MM-dd";
+
+        _reportNumberBox.Name = "txtReportNumber";
+        _reportDatePicker.Name = "dtpReportDate";
+        _typeBox.Name = "cmbReportType";
+        _companyBox.Name = "txtCompany";
+        _contactBox.Name = "txtContact";
+        _addressBox.Name = "txtAddress";
+        _phoneBox.Name = "txtPhone";
+        _modelBox.Name = "txtModel";
+
+        SetBounds(_reportNumberBox, 118, 30, 240, 26);
+        SetBounds(_reportDatePicker, 470, 30, 150, 26);
+        SetBounds(_typeBox, 730, 30, 180, 26);
+        SetBounds(_companyBox, 118, 68, 300, 26);
+        SetBounds(_contactBox, 535, 68, 225, 26);
+        SetBounds(_phoneBox, 118, 106, 220, 26);
+        SetBounds(_modelBox, 535, 106, 225, 26);
+        SetBounds(_addressBox, 118, 142, 792, 26);
+
         StyleTextInput(_reportNumberBox);
         StyleTextInput(_companyBox);
         StyleTextInput(_contactBox);
@@ -237,18 +241,35 @@ public sealed class MainForm : Form
         StyleTextInput(_modelBox);
         StyleCombo(_typeBox);
 
-        AddRow(grid, 0, "Report No.", _reportNumberBox, "Date", _reportDatePicker, "Type", _typeBox);
-        AddRow(grid, 1, "Company", _companyBox, "Contact", _contactBox, "Phone", _phoneBox);
-        AddWideRow(grid, 2, "Address", _addressBox);
-        AddRow(grid, 3, "Model No.", _modelBox, string.Empty, new Label(), string.Empty, new Label());
-        container.Controls.Add(grid);
+        container.Controls.AddRange([
+            CreateLabel("lblReportNumber", "Report No.", 18, 32, 95, 23),
+            _reportNumberBox,
+            CreateLabel("lblReportDate", "Date", 390, 32, 65, 23),
+            _reportDatePicker,
+            CreateLabel("lblType", "Type", 675, 32, 60, 23),
+            _typeBox,
+            CreateLabel("lblCompany", "Company", 18, 70, 95, 23),
+            _companyBox,
+            CreateLabel("lblContact", "Contact", 450, 70, 80, 23),
+            _contactBox,
+            CreateLabel("lblPhone", "Phone", 18, 108, 95, 23),
+            _phoneBox,
+            CreateLabel("lblModel", "Model No.", 450, 108, 80, 23),
+            _modelBox,
+            CreateLabel("lblAddress", "Address", 18, 144, 95, 23),
+            _addressBox
+        ]);
         return container;
     }
 
-    private Control BuildItemsGrid()
+    private Control BuildItemsPanel()
     {
-        var container = CreateSection("Service Work Items");
-        _itemsGrid.Dock = DockStyle.Fill;
+        var container = CreateSection("grpWorkItems", "Service Work Items", new Point(16, 278), new Size(934, 350));
+        container.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        _itemsGrid.Name = "gridWorkItems";
+        _itemsGrid.Location = new Point(14, 28);
+        _itemsGrid.Size = new Size(906, 312);
+        _itemsGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         _itemsGrid.Font = Font;
         _itemsGrid.AutoGenerateColumns = false;
         _itemsGrid.AllowUserToAddRows = true;
@@ -275,50 +296,57 @@ public sealed class MainForm : Form
         return container;
     }
 
-    private Control BuildSummaryGrid()
+    private Control BuildSummaryPanel()
     {
-        var container = CreateSection("Result And Approval");
-        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 2, Padding = new Padding(10, 14, 10, 10), Font = Font };
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
-        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
-        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 644), new Size(934, 108));
+        container.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 
+        _doneBox.Name = "chkDone";
+        _noteBox.Name = "txtNote";
+        _engineerBox.Name = "txtEngineer";
+        _directorBox.Name = "txtDirector";
+        _commentBox.Name = "txtComment";
         _noteBox.Multiline = true;
         _commentBox.Multiline = true;
+        SetBounds(_doneBox, 118, 30, 120, 26);
+        SetBounds(_noteBox, 318, 26, 592, 30);
+        SetBounds(_engineerBox, 118, 68, 210, 26);
+        SetBounds(_directorBox, 420, 68, 210, 26);
+        SetBounds(_commentBox, 720, 64, 190, 30);
         StyleTextInput(_noteBox);
         StyleTextInput(_engineerBox);
         StyleTextInput(_directorBox);
         StyleTextInput(_commentBox);
         _doneBox.Text = "Completed";
         _doneBox.ForeColor = TextColor;
-        AddControl(grid, LabelFor("Done"), 0, 0);
-        AddControl(grid, _doneBox, 1, 0);
-        AddControl(grid, LabelFor("Note"), 2, 0);
-        grid.Controls.Add(_noteBox, 3, 0);
-        grid.SetColumnSpan(_noteBox, 3);
-        _noteBox.Dock = DockStyle.Fill;
 
-        AddControl(grid, LabelFor("Engineer"), 0, 1);
-        AddControl(grid, _engineerBox, 1, 1);
-        AddControl(grid, LabelFor("Director"), 2, 1);
-        AddControl(grid, _directorBox, 3, 1);
-        AddControl(grid, LabelFor("Comment"), 4, 1);
-        AddControl(grid, _commentBox, 5, 1);
-        container.Controls.Add(grid);
+        container.Controls.AddRange([
+            CreateLabel("lblDone", "Done", 18, 32, 95, 23),
+            _doneBox,
+            CreateLabel("lblNote", "Note", 265, 32, 50, 23),
+            _noteBox,
+            CreateLabel("lblEngineer", "Engineer", 18, 70, 95, 23),
+            _engineerBox,
+            CreateLabel("lblDirector", "Director", 350, 70, 70, 23),
+            _directorBox,
+            CreateLabel("lblComment", "Comment", 650, 70, 75, 23),
+            _commentBox
+        ]);
         return container;
     }
 
     private Control BuildActionButtons()
     {
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 12, 0, 0) };
-        var exportPdfButton = new Button { Text = "Export PDF", AutoSize = true };
-        var exportExcelButton = new Button { Text = "Export Excel", AutoSize = true };
-        var saveButton = new Button { Text = "Save", AutoSize = true };
+        var buttons = new Panel
+        {
+            Name = "pnlActionButtons",
+            Location = new Point(16, 754),
+            Size = new Size(934, 42),
+            Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+        };
+        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(784, 6), Size = new Size(130, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(642, 6), Size = new Size(136, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(550, 6), Size = new Size(86, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right };
         StyleSecondaryButton(exportPdfButton);
         StyleSecondaryButton(exportExcelButton);
         StylePrimaryButton(saveButton);
@@ -329,56 +357,36 @@ public sealed class MainForm : Form
         return buttons;
     }
 
-    private void AddRow(TableLayoutPanel grid, int row, string label1, Control control1, string label2, Control control2, string label3, Control control3)
+    private static void SetBounds(Control control, int x, int y, int width, int height)
     {
-        grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        AddControl(grid, LabelFor(label1), 0, row);
-        AddControl(grid, control1, 1, row);
-        AddControl(grid, LabelFor(label2), 2, row);
-        AddControl(grid, control2, 3, row);
-        AddControl(grid, LabelFor(label3), 4, row);
-        AddControl(grid, control3, 5, row);
+        control.Location = new Point(x, y);
+        control.Size = new Size(width, height);
     }
 
-    private void AddWideRow(TableLayoutPanel grid, int row, string label, Control control)
-    {
-        grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        AddControl(grid, LabelFor(label), 0, row);
-        grid.Controls.Add(control, 1, row);
-        grid.SetColumnSpan(control, 5);
-        control.Dock = DockStyle.Fill;
-        control.Margin = new Padding(3, 3, 3, 8);
-    }
-
-    private static Label LabelFor(string text)
+    private static Label CreateLabel(string name, string text, int x, int y, int width, int height)
     {
         var baseFont = SystemFonts.MessageBoxFont ?? Control.DefaultFont;
         return new Label
         {
+            Name = name,
             Text = text,
-            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(baseFont, FontStyle.Bold),
             ForeColor = TextColor,
-            Margin = new Padding(3, 3, 3, 8)
+            Location = new Point(x, y),
+            Size = new Size(width, height)
         };
     }
 
-    private static void AddControl(TableLayoutPanel grid, Control control, int column, int row)
+    private GroupBox CreateSection(string name, string title, Point location, Size size) => new()
     {
-        grid.Controls.Add(control, column, row);
-        control.Dock = DockStyle.Fill;
-        control.Margin = new Padding(3, 3, 3, 8);
-    }
-
-    private GroupBox CreateSection(string title) => new()
-    {
-        Dock = DockStyle.Fill,
+        Name = name,
         Text = title,
+        Location = location,
+        Size = size,
         Font = new Font(Font ?? Control.DefaultFont, FontStyle.Bold),
         ForeColor = TextColor,
-        Padding = new Padding(8),
-        Margin = new Padding(0, 0, 0, 12)
+        BackColor = Color.White
     };
 
     private static void StyleTextInput(TextBox textBox)
