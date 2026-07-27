@@ -5,11 +5,53 @@ namespace ServiceReportRecorder.Reporting;
 
 public static class ExcelReportExporter
 {
+    private const int FirstItemRow = 11;
+    private const int MinimumItemRows = 4;
+
     public static void Export(ServiceReport report, string path)
     {
-        using var workbook = new XLWorkbook();
-        var sheet = workbook.Worksheets.Add("Service Report");
+        using var workbook = CreateWorkbook();
+        var sheet = workbook.Worksheets.FirstOrDefault() ?? workbook.Worksheets.Add("Service Report");
+        var items = report.Items.Where(HasItemContent).ToList();
+        if (items.Count == 0)
+        {
+            items.Add(new ServiceReportItem { ItemNumber = 1 });
+        }
 
+        var itemRowCount = Math.Max(MinimumItemRows, items.Count);
+        PrepareSheet(sheet, itemRowCount);
+        PopulateReport(sheet, report, items, itemRowCount);
+
+        workbook.SaveAs(path);
+    }
+
+    private static XLWorkbook CreateWorkbook()
+    {
+        foreach (var templatePath in GetTemplatePaths())
+        {
+            if (File.Exists(templatePath))
+            {
+                return new XLWorkbook(templatePath);
+            }
+        }
+
+        return new XLWorkbook();
+    }
+
+    private static IEnumerable<string> GetTemplatePaths()
+    {
+        yield return Path.Combine(AppContext.BaseDirectory, "ServiceReport.xlsx");
+        yield return Path.Combine(Environment.CurrentDirectory, "ServiceReport.xlsx");
+    }
+
+    private static void PrepareSheet(IXLWorksheet sheet, int itemRowCount)
+    {
+        foreach (var range in sheet.MergedRanges.ToList())
+        {
+            range.Unmerge();
+        }
+
+        sheet.Name = "Service Report";
         sheet.Style.Font.FontName = "Segoe UI";
         sheet.Style.Font.FontSize = 10;
         sheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
@@ -22,149 +64,200 @@ public static class ExcelReportExporter
         sheet.PageSetup.PagesWide = 1;
         sheet.PageSetup.PagesTall = 0;
 
-        sheet.Column(1).Width = 10;
-        sheet.Column(2).Width = 23;
-        sheet.Column(3).Width = 22;
-        sheet.Column(4).Width = 16;
-        sheet.Column(5).Width = 16;
-        sheet.Column(6).Width = 18;
-        sheet.Column(7).Width = 18;
-        sheet.Column(8).Width = 31;
+        double[] widths = [5.9, 10.45, 25.1, 19.8, 24.1, 13, 14.2, 12.7, 14.2, 22.3];
+        for (var column = 1; column <= widths.Length; column++)
+        {
+            sheet.Column(column).Width = widths[column - 1];
+        }
 
-        sheet.Range("A1:E3").Merge();
+        var itemEndRow = FirstItemRow + itemRowCount - 1;
+        var remarkHeaderRow = itemEndRow + 2;
+        var remarkValueRow = remarkHeaderRow + 1;
+        var remarkEndRow = remarkHeaderRow + 5;
+        var sellerHeaderRow = remarkHeaderRow + 7;
+        var sellerValueRow = sellerHeaderRow + 1;
+        var lastRow = sellerHeaderRow + 2;
+        sheet.Range(1, 1, lastRow, 10).Clear(XLClearOptions.Contents);
+        sheet.Range(1, 1, lastRow, 10).Style.Fill.BackgroundColor = XLColor.White;
+        sheet.Range(1, 1, lastRow, 10).Style.Border.OutsideBorder = XLBorderStyleValues.None;
+        sheet.Range(1, 1, lastRow, 10).Style.Border.InsideBorder = XLBorderStyleValues.None;
+
+        sheet.Rows(1, lastRow).Height = 16;
+        sheet.Row(10).Height = 19;
+        for (var row = FirstItemRow; row < FirstItemRow + itemRowCount; row++)
+        {
+            sheet.Row(row).Height = 34;
+        }
+        sheet.Row(remarkHeaderRow).Height = 20;
+        sheet.Rows(remarkValueRow, remarkEndRow).Height = 28;
+        sheet.Row(sellerHeaderRow).Height = 20;
+        sheet.Rows(sellerValueRow, lastRow).Height = 24;
+
+        Merge(sheet, "A1:E3");
+        Merge(sheet, "F1:J4");
+        Merge(sheet, "A5:B5");
+        Merge(sheet, "A6:B6");
+        Merge(sheet, "A7:B7");
+        Merge(sheet, "A8:B8");
+        Merge(sheet, "I5:I6");
+        Merge(sheet, "B10:E10");
+        Merge(sheet, "I10:J10");
+        for (var row = FirstItemRow; row < FirstItemRow + itemRowCount; row++)
+        {
+            Merge(sheet, row, 2, row, 5);
+            Merge(sheet, row, 9, row, 10);
+        }
+
+        Merge(sheet, remarkHeaderRow, 1, remarkHeaderRow, 10);
+        Merge(sheet, remarkValueRow, 1, remarkEndRow, 10);
+        Merge(sheet, sellerHeaderRow, 1, sellerHeaderRow, 5);
+        Merge(sheet, sellerHeaderRow, 6, sellerHeaderRow, 10);
+        Merge(sheet, sellerValueRow, 1, lastRow, 5);
+        Merge(sheet, sellerValueRow, 6, lastRow, 10);
+
+        WriteStaticTemplateText(sheet, remarkHeaderRow, sellerHeaderRow);
+        ApplyTemplateStyles(sheet, itemRowCount, remarkHeaderRow, sellerHeaderRow, lastRow);
+    }
+
+    private static void WriteStaticTemplateText(IXLWorksheet sheet, int remarkHeaderRow, int sellerHeaderRow)
+    {
         sheet.Cell("A1").Value = "Service Report";
+        sheet.Cell("F1").Value = "Sunwell Global\nNo.6-3 Taluen Rd., Tatsun, Changhua 515, Taiwan\nsales@sunwellweb.com.tw | TEL: +886-4-8525161 | www.sunwellglobal.com.tw";
+
+        sheet.Cell("A5").Value = "Report No.";
+        sheet.Cell("D5").Value = "Date";
+        sheet.Cell("I5").Value = "Done";
+        sheet.Cell("A6").Value = "Company";
+        sheet.Cell("D6").Value = "Contact";
+        sheet.Cell("A7").Value = "Machine Serial";
+        sheet.Cell("D7").Value = "Model No.";
+        sheet.Cell("A8").Value = "Contract No.";
+        sheet.Cell("D8").Value = "Project No.";
+
+        sheet.Cell("A10").Value = "Item";
+        sheet.Cell("B10").Value = "Description";
+        sheet.Cell("F10").Value = "Action By";
+        sheet.Cell("G10").Value = "From";
+        sheet.Cell("H10").Value = "To";
+        sheet.Cell("I10").Value = "Status / Solution / Comments";
+
+        sheet.Cell(remarkHeaderRow, 1).Value = "Remark";
+        sheet.Cell(sellerHeaderRow, 1).Value = "Seller Representation";
+        sheet.Cell(sellerHeaderRow, 6).Value = "Buyer Representation";
+    }
+
+    private static void ApplyTemplateStyles(IXLWorksheet sheet, int itemRowCount, int remarkHeaderRow, int sellerHeaderRow, int lastRow)
+    {
+        var blue = XLColor.FromHtml("#1F4E78");
+        var paleBlue = XLColor.FromHtml("#D9EAF7");
+
         sheet.Cell("A1").Style.Font.FontSize = 28;
         sheet.Cell("A1").Style.Font.Bold = true;
-        sheet.Cell("A1").Style.Font.FontColor = XLColor.FromHtml("#1F4E78");
+        sheet.Cell("A1").Style.Font.FontColor = blue;
         sheet.Cell("A1").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
-        sheet.Range("F1:H3").Merge();
-        sheet.Cell("F1").Value = "Sunwell Global\nNo.6-3 Taluen Rd., Tatsun, Changhua 515, Taiwan\nwww.sunwellglobal.com.tw | TEL: +886-4-8525161 | FAX: +886-4-8534847";
         sheet.Cell("F1").Style.Alignment.WrapText = true;
         sheet.Cell("F1").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         sheet.Cell("F1").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         sheet.Cell("F1").Style.Font.Bold = true;
 
-        WriteLabel(sheet, "A5", "Report No.");
-        WriteValue(sheet, "B5:C5", report.ReportNumber);
-        WriteLabel(sheet, "D5", "Date");
-        WriteValue(sheet, "E5", report.ReportDate.ToString("yyyy-MM-dd"));
-        WriteLabel(sheet, "F5", "Type");
-        WriteValue(sheet, "G5:H5", report.Type.ToString());
+        var infoRange = sheet.Range("A5:J8");
+        infoRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        infoRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        infoRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
-        WriteLabel(sheet, "A6", "Company");
-        WriteValue(sheet, "B6:E6", report.Company);
-        WriteLabel(sheet, "F6", "Contact");
-        WriteValue(sheet, "G6:H6", report.ContactName);
-
-        WriteLabel(sheet, "A7", "Address");
-        WriteValue(sheet, "B7:H7", report.Address);
-        WriteLabel(sheet, "A8", "Phone");
-        WriteValue(sheet, "B8:C8", report.Phone);
-        WriteLabel(sheet, "D8", "Model No.");
-        WriteValue(sheet, "E8:H8", report.ModelNumber);
-
-        var tableStart = 10;
-        var headers = new[]
+        foreach (var address in new[] { "A5:B5", "D5", "I5:I6", "A6:B6", "D6", "A7:B7", "D7", "A8:B8", "D8" })
         {
-            "Item", "Description", "Action By", "Added Date", "Est. Completion", "Completed", "Status", "Solution / Comments"
-        };
-
-        for (var column = 1; column <= headers.Length; column++)
-        {
-            var cell = sheet.Cell(tableStart, column);
-            cell.Value = headers[column - 1];
-            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
-            cell.Style.Font.FontColor = XLColor.White;
-            cell.Style.Font.Bold = true;
-            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            sheet.Range(address).Style.Fill.BackgroundColor = paleBlue;
+            sheet.Range(address).Style.Font.Bold = true;
         }
 
-        var row = tableStart + 1;
-        foreach (var item in report.Items.Where(HasItemContent).DefaultIfEmpty(new ServiceReportItem()))
+        var tableRange = sheet.Range(10, 1, FirstItemRow + itemRowCount - 1, 10);
+        tableRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        tableRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        tableRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+        tableRange.Style.Alignment.WrapText = true;
+
+        var headerRange = sheet.Range("A10:J10");
+        headerRange.Style.Fill.BackgroundColor = blue;
+        headerRange.Style.Font.FontColor = XLColor.White;
+        headerRange.Style.Font.Bold = true;
+        headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        headerRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+        var signatureRange = sheet.Range(remarkHeaderRow, 1, lastRow, 10);
+        signatureRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        signatureRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        signatureRange.Style.Alignment.WrapText = true;
+        signatureRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+
+        foreach (var header in new[] { sheet.Range(remarkHeaderRow, 1, remarkHeaderRow, 10), sheet.Range(sellerHeaderRow, 1, sellerHeaderRow, 5), sheet.Range(sellerHeaderRow, 6, sellerHeaderRow, 10) })
         {
-            sheet.Cell(row, 1).Value = item.ItemNumber == 0 ? row - tableStart : item.ItemNumber;
+            header.Style.Fill.BackgroundColor = paleBlue;
+            header.Style.Font.Bold = true;
+            header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        }
+    }
+
+    private static void PopulateReport(IXLWorksheet sheet, ServiceReport report, List<ServiceReportItem> items, int itemRowCount)
+    {
+        sheet.Cell("C5").Value = report.ReportNumber;
+        sheet.Cell("E5").Value = report.ReportDate.ToString("yyyy-MM-dd");
+        sheet.Cell("J5").Value = report.IsDone ? "Yes" : string.Empty;
+        sheet.Cell("J6").Value = report.IsDone ? string.Empty : "No";
+        sheet.Cell("C6").Value = report.Company;
+        sheet.Cell("E6").Value = report.ContactName;
+        sheet.Cell("C7").Value = report.MachineSerial;
+        sheet.Cell("E7").Value = report.ModelNumber;
+        sheet.Cell("C8").Value = report.ContractNumber;
+        sheet.Cell("E8").Value = report.ProjectNumber;
+
+        for (var index = 0; index < itemRowCount; index++)
+        {
+            var row = FirstItemRow + index;
+            sheet.Cell(row, 1).Value = index + 1;
+            if (index >= items.Count)
+            {
+                continue;
+            }
+
+            var item = items[index];
             sheet.Cell(row, 2).Value = item.Description;
-            sheet.Cell(row, 3).Value = item.ActionBy;
-            sheet.Cell(row, 4).Value = FormatDate(item.AddedDate);
-            sheet.Cell(row, 5).Value = FormatDate(item.EstimatedCompletionDate);
-            sheet.Cell(row, 6).Value = FormatDate(item.DateCompleted);
-            sheet.Cell(row, 7).Value = item.DateCompleted.HasValue ? "Closed" : "Open";
-            sheet.Cell(row, 8).Value = item.SolutionComments;
-            row++;
+            sheet.Cell(row, 6).Value = item.ActionBy;
+            sheet.Cell(row, 7).Value = FormatDate(item.AddedDate);
+            sheet.Cell(row, 8).Value = FormatDate(item.DateCompleted);
+            sheet.Cell(row, 9).Value = FormatStatusAndComments(item);
         }
 
-        for (; row <= tableStart + 10; row++)
-        {
-            sheet.Cell(row, 1).Value = row - tableStart;
-        }
-
-        var table = sheet.Range(tableStart, 1, row - 1, 8);
-        table.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-        table.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
-        table.Style.Alignment.WrapText = true;
-        sheet.Rows(tableStart + 1, row - 1).Height = 34;
-
-        var summaryRow = row + 1;
-        WriteLabel(sheet, summaryRow, 1, "Done");
-        WriteValue(sheet, summaryRow, 2, report.IsDone ? "Yes" : "No");
-        WriteLabel(sheet, summaryRow, 4, "Note");
-        sheet.Range(summaryRow, 5, summaryRow + 1, 8).Merge().Value = report.Note;
-        sheet.Range(summaryRow, 5, summaryRow + 1, 8).Style.Alignment.WrapText = true;
-
-        var signatureRow = summaryRow + 4;
-        sheet.Range(signatureRow, 1, signatureRow, 2).Merge().Value = "Service Engineer";
-        sheet.Range(signatureRow, 3, signatureRow, 4).Merge().Value = "Director";
-        sheet.Range(signatureRow, 5, signatureRow, 8).Merge().Value = "Comment";
-        sheet.Range(signatureRow, 1, signatureRow, 8).Style.Fill.BackgroundColor = XLColor.FromHtml("#D9EAF7");
-        sheet.Range(signatureRow, 1, signatureRow, 8).Style.Font.Bold = true;
-        sheet.Range(signatureRow, 1, signatureRow, 8).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-
-        sheet.Range(signatureRow + 1, 1, signatureRow + 3, 2).Merge().Value = report.ServiceEngineer;
-        sheet.Range(signatureRow + 1, 3, signatureRow + 3, 4).Merge().Value = report.Director;
-        sheet.Range(signatureRow + 1, 5, signatureRow + 3, 8).Merge().Value = report.Comment;
-        sheet.Range(summaryRow, 1, signatureRow + 3, 8).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        sheet.Range(summaryRow, 1, signatureRow + 3, 8).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-        sheet.Range(signatureRow + 1, 1, signatureRow + 3, 8).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
-        sheet.Range(signatureRow + 1, 1, signatureRow + 3, 8).Style.Alignment.WrapText = true;
-
-        sheet.Range("A5:H8").Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        sheet.Range("A5:H8").Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-        sheet.SheetView.FreezeRows(tableStart);
-
-        workbook.SaveAs(path);
+        var itemEndRow = FirstItemRow + itemRowCount - 1;
+        var remarkHeaderRow = itemEndRow + 2;
+        var sellerHeaderRow = remarkHeaderRow + 7;
+        sheet.Cell(sellerHeaderRow + 1, 1).Value = report.ServiceEngineer;
+        sheet.Cell(sellerHeaderRow + 1, 6).Value = report.Director;
+        sheet.Cell(remarkHeaderRow + 1, 1).Value = report.Comment;
     }
 
-    private static void WriteLabel(IXLWorksheet sheet, string address, string value)
+    private static void Merge(IXLWorksheet sheet, string address) => sheet.Range(address).Merge();
+
+    private static void Merge(IXLWorksheet sheet, int firstRow, int firstColumn, int lastRow, int lastColumn)
     {
-        var cell = sheet.Cell(address);
-        cell.Value = value;
-        cell.Style.Font.Bold = true;
-        cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9EAF7");
+        sheet.Range(firstRow, firstColumn, lastRow, lastColumn).Merge();
     }
-
-    private static void WriteLabel(IXLWorksheet sheet, int row, int column, string value) => WriteLabel(sheet, sheet.Cell(row, column).Address.ToString() ?? string.Empty, value);
-
-    private static void WriteValue(IXLWorksheet sheet, string rangeAddress, string value)
-    {
-        var range = sheet.Range(rangeAddress);
-        range.Merge();
-        range.Value = value;
-        range.Style.Alignment.WrapText = true;
-    }
-
-    private static void WriteValue(IXLWorksheet sheet, int row, int column, string value) => sheet.Cell(row, column).Value = value;
 
     private static string FormatDate(DateTime? value) => value?.ToString("yyyy-MM-dd") ?? string.Empty;
+
+    private static string FormatStatusAndComments(ServiceReportItem item)
+    {
+        var status = item.DateCompleted.HasValue ? "Closed" : "Open";
+        return string.IsNullOrWhiteSpace(item.SolutionComments) ? status : $"{status}\n{item.SolutionComments.Trim()}";
+    }
 
     private static bool HasItemContent(ServiceReportItem item)
     {
         return !string.IsNullOrWhiteSpace(item.Description)
             || !string.IsNullOrWhiteSpace(item.ActionBy)
             || !string.IsNullOrWhiteSpace(item.SolutionComments)
-            || item.EstimatedCompletionDate.HasValue
             || item.DateCompleted.HasValue;
     }
 }

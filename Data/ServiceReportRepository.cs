@@ -5,6 +5,25 @@ namespace ServiceReportRecorder.Data;
 
 public sealed class ServiceReportRepository
 {
+    private static readonly string[] ReportColumns =
+    [
+        "id",
+        "report_number",
+        "report_date",
+        "company",
+        "contact_name",
+        "machine_serial",
+        "model_number",
+        "contract_number",
+        "project_number",
+        "is_done",
+        "service_engineer",
+        "director",
+        "comment",
+        "created_at",
+        "updated_at"
+    ];
+
     private readonly string _connectionString;
 
     public ServiceReportRepository(string databasePath)
@@ -19,45 +38,19 @@ public sealed class ServiceReportRepository
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.CommandText = $"""
             PRAGMA foreign_keys = ON;
 
-            CREATE TABLE IF NOT EXISTS service_reports (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                report_number TEXT NOT NULL,
-                report_date TEXT NOT NULL,
-                report_type TEXT NOT NULL,
-                company TEXT NOT NULL,
-                contact_name TEXT NOT NULL,
-                address TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                model_number TEXT NOT NULL,
-                is_done INTEGER NOT NULL DEFAULT 0,
-                note TEXT NOT NULL,
-                service_engineer TEXT NOT NULL,
-                director TEXT NOT NULL,
-                comment TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
+            {CreateServiceReportsTableSql(ifNotExists: true)};
 
-            CREATE TABLE IF NOT EXISTS service_report_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                report_id INTEGER NOT NULL,
-                item_number INTEGER NOT NULL,
-                description TEXT NOT NULL,
-                action_by TEXT NOT NULL,
-                added_date TEXT NULL,
-                estimated_completion_date TEXT NULL,
-                date_completed TEXT NULL,
-                solution_comments TEXT NOT NULL,
-                FOREIGN KEY(report_id) REFERENCES service_reports(id) ON DELETE CASCADE
-            );
+            {CreateServiceReportItemsTableSql(ifNotExists: true)};
 
             CREATE INDEX IF NOT EXISTS ix_service_reports_date ON service_reports(report_date DESC);
             CREATE INDEX IF NOT EXISTS ix_service_report_items_report ON service_report_items(report_id, item_number);
             """;
         command.ExecuteNonQuery();
+
+        MigrateReportSchema(connection);
     }
 
     public long Save(ServiceReport report)
@@ -71,10 +64,12 @@ public sealed class ServiceReportRepository
             insert.Transaction = transaction;
             insert.CommandText = """
                 INSERT INTO service_reports (
-                    report_number, report_date, report_type, company, contact_name, address, phone,
-                    model_number, is_done, note, service_engineer, director, comment)
-                VALUES ($report_number, $report_date, $report_type, $company, $contact_name, $address, $phone,
-                    $model_number, $is_done, $note, $service_engineer, $director, $comment);
+                    report_number, report_date, company, contact_name, machine_serial,
+                    model_number, contract_number, project_number, is_done,
+                    service_engineer, director, comment)
+                VALUES ($report_number, $report_date, $company, $contact_name, $machine_serial,
+                    $model_number, $contract_number, $project_number, $is_done,
+                    $service_engineer, $director, $comment);
                 SELECT last_insert_rowid();
                 """;
             AddReportParameters(insert, report);
@@ -88,14 +83,13 @@ public sealed class ServiceReportRepository
                 UPDATE service_reports
                 SET report_number = $report_number,
                     report_date = $report_date,
-                    report_type = $report_type,
                     company = $company,
                     contact_name = $contact_name,
-                    address = $address,
-                    phone = $phone,
+                    machine_serial = $machine_serial,
                     model_number = $model_number,
+                    contract_number = $contract_number,
+                    project_number = $project_number,
                     is_done = $is_done,
-                    note = $note,
                     service_engineer = $service_engineer,
                     director = $director,
                     comment = $comment,
@@ -114,7 +108,7 @@ public sealed class ServiceReportRepository
         }
 
         var itemNumber = 1;
-        foreach (var item in report.Items.Where(i => HasItemContent(i)))
+        foreach (var item in report.Items.Where(HasItemContent))
         {
             using var itemInsert = connection.CreateCommand();
             itemInsert.Transaction = transaction;
@@ -147,16 +141,18 @@ public sealed class ServiceReportRepository
         var hasFilter = !string.IsNullOrWhiteSpace(filter);
         command.CommandText = hasFilter
             ? """
-              SELECT id, report_number, report_date, report_type, company, contact_name, address, phone,
-                     model_number, is_done, note, service_engineer, director, comment
+              SELECT id, report_number, report_date, company, contact_name, machine_serial,
+                     model_number, contract_number, project_number, is_done, service_engineer, director, comment
               FROM service_reports
-              WHERE company LIKE $filter OR contact_name LIKE $filter OR report_number LIKE $filter OR model_number LIKE $filter
+              WHERE company LIKE $filter OR contact_name LIKE $filter OR report_number LIKE $filter
+                    OR machine_serial LIKE $filter OR model_number LIKE $filter
+                    OR contract_number LIKE $filter OR project_number LIKE $filter
               ORDER BY report_date DESC, id DESC
               LIMIT 250
               """
             : """
-              SELECT id, report_number, report_date, report_type, company, contact_name, address, phone,
-                     model_number, is_done, note, service_engineer, director, comment
+              SELECT id, report_number, report_date, company, contact_name, machine_serial,
+                     model_number, contract_number, project_number, is_done, service_engineer, director, comment
               FROM service_reports
               ORDER BY report_date DESC, id DESC
               LIMIT 250
@@ -182,8 +178,8 @@ public sealed class ServiceReportRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, report_number, report_date, report_type, company, contact_name, address, phone,
-                   model_number, is_done, note, service_engineer, director, comment
+            SELECT id, report_number, report_date, company, contact_name, machine_serial,
+                   model_number, contract_number, project_number, is_done, service_engineer, director, comment
             FROM service_reports
             WHERE id = $id
             """;
@@ -217,9 +213,7 @@ public sealed class ServiceReportRepository
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA foreign_keys = ON";
-        command.ExecuteNonQuery();
+        SetForeignKeys(connection, enabled: true);
         return connection;
     }
 
@@ -227,14 +221,13 @@ public sealed class ServiceReportRepository
     {
         command.Parameters.AddWithValue("$report_number", EmptyIfNull(report.ReportNumber));
         command.Parameters.AddWithValue("$report_date", report.ReportDate.ToString("yyyy-MM-dd"));
-        command.Parameters.AddWithValue("$report_type", report.Type.ToString());
         command.Parameters.AddWithValue("$company", EmptyIfNull(report.Company));
         command.Parameters.AddWithValue("$contact_name", EmptyIfNull(report.ContactName));
-        command.Parameters.AddWithValue("$address", EmptyIfNull(report.Address));
-        command.Parameters.AddWithValue("$phone", EmptyIfNull(report.Phone));
+        command.Parameters.AddWithValue("$machine_serial", EmptyIfNull(report.MachineSerial));
         command.Parameters.AddWithValue("$model_number", EmptyIfNull(report.ModelNumber));
+        command.Parameters.AddWithValue("$contract_number", EmptyIfNull(report.ContractNumber));
+        command.Parameters.AddWithValue("$project_number", EmptyIfNull(report.ProjectNumber));
         command.Parameters.AddWithValue("$is_done", report.IsDone ? 1 : 0);
-        command.Parameters.AddWithValue("$note", EmptyIfNull(report.Note));
         command.Parameters.AddWithValue("$service_engineer", EmptyIfNull(report.ServiceEngineer));
         command.Parameters.AddWithValue("$director", EmptyIfNull(report.Director));
         command.Parameters.AddWithValue("$comment", EmptyIfNull(report.Comment));
@@ -275,23 +268,21 @@ public sealed class ServiceReportRepository
 
     private static ServiceReport ReadReport(SqliteDataReader reader)
     {
-        Enum.TryParse(reader.GetString(3), out ReportType reportType);
         return new ServiceReport
         {
             Id = reader.GetInt64(0),
             ReportNumber = reader.GetString(1),
             ReportDate = DateTime.Parse(reader.GetString(2)),
-            Type = reportType,
-            Company = reader.GetString(4),
-            ContactName = reader.GetString(5),
-            Address = reader.GetString(6),
-            Phone = reader.GetString(7),
-            ModelNumber = reader.GetString(8),
+            Company = reader.GetString(3),
+            ContactName = reader.GetString(4),
+            MachineSerial = reader.GetString(5),
+            ModelNumber = reader.GetString(6),
+            ContractNumber = reader.GetString(7),
+            ProjectNumber = reader.GetString(8),
             IsDone = reader.GetInt32(9) == 1,
-            Note = reader.GetString(10),
-            ServiceEngineer = reader.GetString(11),
-            Director = reader.GetString(12),
-            Comment = reader.GetString(13)
+            ServiceEngineer = reader.GetString(10),
+            Director = reader.GetString(11),
+            Comment = reader.GetString(12)
         };
     }
 
@@ -312,4 +303,154 @@ public sealed class ServiceReportRepository
     }
 
     private static string EmptyIfNull(string? value) => value?.Trim() ?? string.Empty;
+
+    private static void MigrateReportSchema(SqliteConnection connection)
+    {
+        var existingColumns = GetColumns(connection, "service_reports");
+        if (ReportColumns.All(existingColumns.Contains) && existingColumns.SetEquals(ReportColumns))
+        {
+            return;
+        }
+
+        SetForeignKeys(connection, enabled: false);
+        using var transaction = connection.BeginTransaction();
+        try
+        {
+            Execute(connection, transaction, "ALTER TABLE service_reports RENAME TO service_reports_legacy");
+            Execute(connection, transaction, CreateServiceReportsTableSql(ifNotExists: false));
+
+            var targetColumns = string.Join(", ", ReportColumns);
+            var selectColumns = string.Join(", ", ReportColumns.Select(column => SelectExpression(column, existingColumns)));
+            Execute(connection, transaction, $"""
+                INSERT INTO service_reports ({targetColumns})
+                SELECT {selectColumns}
+                FROM service_reports_legacy
+                """);
+
+            Execute(connection, transaction, "DROP TABLE service_reports_legacy");
+            RebuildItemsTable(connection, transaction);
+            Execute(connection, transaction, "CREATE INDEX IF NOT EXISTS ix_service_reports_date ON service_reports(report_date DESC)");
+            Execute(connection, transaction, "CREATE INDEX IF NOT EXISTS ix_service_report_items_report ON service_report_items(report_id, item_number)");
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+        finally
+        {
+            SetForeignKeys(connection, enabled: true);
+        }
+    }
+
+    private static HashSet<string> GetColumns(SqliteConnection connection, string tableName)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info({tableName})";
+
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            columns.Add(reader.GetString(1));
+        }
+
+        return columns;
+    }
+
+    private static string CreateServiceReportsTableSql(bool ifNotExists)
+    {
+        var ifNotExistsSql = ifNotExists ? "IF NOT EXISTS " : string.Empty;
+        return $"""
+            CREATE TABLE {ifNotExistsSql}service_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                report_number TEXT NOT NULL,
+                report_date TEXT NOT NULL,
+                company TEXT NOT NULL,
+                contact_name TEXT NOT NULL,
+                machine_serial TEXT NOT NULL,
+                model_number TEXT NOT NULL,
+                contract_number TEXT NOT NULL,
+                project_number TEXT NOT NULL,
+                is_done INTEGER NOT NULL DEFAULT 0,
+                service_engineer TEXT NOT NULL,
+                director TEXT NOT NULL,
+                comment TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """;
+    }
+
+    private static string CreateServiceReportItemsTableSql(bool ifNotExists)
+    {
+        var ifNotExistsSql = ifNotExists ? "IF NOT EXISTS " : string.Empty;
+        return $"""
+            CREATE TABLE {ifNotExistsSql}service_report_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                report_id INTEGER NOT NULL,
+                item_number INTEGER NOT NULL,
+                description TEXT NOT NULL,
+                action_by TEXT NOT NULL,
+                added_date TEXT NULL,
+                estimated_completion_date TEXT NULL,
+                date_completed TEXT NULL,
+                solution_comments TEXT NOT NULL,
+                FOREIGN KEY(report_id) REFERENCES service_reports(id) ON DELETE CASCADE
+            )
+            """;
+    }
+
+    private static void RebuildItemsTable(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        Execute(connection, transaction, "ALTER TABLE service_report_items RENAME TO service_report_items_legacy");
+        Execute(connection, transaction, CreateServiceReportItemsTableSql(ifNotExists: false));
+        Execute(connection, transaction, """
+            INSERT INTO service_report_items (
+                id, report_id, item_number, description, action_by, added_date,
+                estimated_completion_date, date_completed, solution_comments)
+            SELECT id, report_id, item_number, description, action_by, added_date,
+                   estimated_completion_date, date_completed, solution_comments
+            FROM service_report_items_legacy
+            """);
+        Execute(connection, transaction, "DROP TABLE service_report_items_legacy");
+    }
+
+    private static string SelectExpression(string column, HashSet<string> existingColumns)
+    {
+        if (column == "comment" && existingColumns.Contains("note"))
+        {
+            return existingColumns.Contains("comment")
+                ? "CASE WHEN length(trim(comment)) = 0 THEN note ELSE comment END"
+                : "note";
+        }
+
+        return existingColumns.Contains(column) ? column : DefaultExpression(column);
+    }
+
+    private static string DefaultExpression(string column)
+    {
+        return column switch
+        {
+            "machine_serial" or "contract_number" or "project_number" => "''",
+            "created_at" or "updated_at" => "CURRENT_TIMESTAMP",
+            _ => "''"
+        };
+    }
+
+    private static void Execute(SqliteConnection connection, SqliteTransaction transaction, string sql)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private static void SetForeignKeys(SqliteConnection connection, bool enabled)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = enabled ? "PRAGMA foreign_keys = ON" : "PRAGMA foreign_keys = OFF";
+        command.ExecuteNonQuery();
+    }
 }

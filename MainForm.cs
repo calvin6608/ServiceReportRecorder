@@ -24,14 +24,13 @@ public sealed class MainForm : Form
     private readonly DataGridView _reportList = new();
     private readonly TextBox _reportNumberBox = new();
     private readonly DateTimePicker _reportDatePicker = new();
-    private readonly ComboBox _typeBox = new();
     private readonly TextBox _companyBox = new();
     private readonly TextBox _contactBox = new();
-    private readonly TextBox _addressBox = new();
-    private readonly TextBox _phoneBox = new();
+    private readonly TextBox _machineSerialBox = new();
     private readonly TextBox _modelBox = new();
+    private readonly TextBox _contractBox = new();
+    private readonly TextBox _projectBox = new();
     private readonly CheckBox _doneBox = new();
-    private readonly TextBox _noteBox = new();
     private readonly TextBox _engineerBox = new();
     private readonly TextBox _directorBox = new();
     private readonly TextBox _commentBox = new();
@@ -144,16 +143,19 @@ public sealed class MainForm : Form
         _reportList.CellDoubleClick += (_, _) => LoadSelectedReport();
         panel.Controls.Add(_reportList);
 
-        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(12, 724), Size = new Size(84, 34) };
-        var saveBrowserButton = new Button { Name = "btnBrowserSave", Text = "Save", Location = new Point(104, 724), Size = new Size(84, 34) };
-        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(196, 724), Size = new Size(90, 34) };
+        var newBrowserButton = new Button { Name = "btnBrowserNew", Text = "New", Location = new Point(12, 724), Size = new Size(64, 34) };
+        var loadButton = new Button { Name = "btnLoad", Text = "Load", Location = new Point(82, 724), Size = new Size(64, 34) };
+        var saveBrowserButton = new Button { Name = "btnBrowserSave", Text = "Save", Location = new Point(152, 724), Size = new Size(64, 34) };
+        var deleteButton = new Button { Name = "btnDelete", Text = "Delete", Location = new Point(222, 724), Size = new Size(64, 34) };
+        StyleSecondaryButton(newBrowserButton);
         StyleSecondaryButton(loadButton);
         StylePrimaryButton(saveBrowserButton);
         StyleSecondaryButton(deleteButton);
+        newBrowserButton.Click += (_, _) => NewReport();
         loadButton.Click += (_, _) => LoadSelectedReport();
         saveBrowserButton.Click += (_, _) => SaveReport();
         deleteButton.Click += (_, _) => DeleteSelectedReport();
-        panel.Controls.AddRange([loadButton, saveBrowserButton, deleteButton]);
+        panel.Controls.AddRange([newBrowserButton, loadButton, saveBrowserButton, deleteButton]);
 
         return panel;
     }
@@ -177,18 +179,7 @@ public sealed class MainForm : Form
             ForeColor = MutedColor,
         };
 
-        var statusBadge = new Label
-        {
-            Name = "lblStatusBadge",
-            Text = "OPEN",
-            TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = Color.FromArgb(232, 243, 245),
-            ForeColor = AccentDarkColor,
-            Font = new Font(Font, FontStyle.Bold),
-            Location = new Point(878, 16),
-            Size = new Size(72, 30)
-        };
-        panel.Controls.AddRange([subheader, statusBadge]);
+        panel.Controls.Add(subheader);
         panel.Controls.Add(BuildActionButtons());
         panel.Controls.Add(BuildDetailsPanel());
         panel.Controls.Add(BuildItemsPanel());
@@ -201,54 +192,52 @@ public sealed class MainForm : Form
     {
         var container = CreateSection("grpCustomerEquipment", "Customer And Equipment", new Point(16, 104), new Size(934, 178));
 
-        _typeBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        _typeBox.DataSource = Enum.GetValues<ReportType>();
         _reportDatePicker.Format = DateTimePickerFormat.Custom;
         _reportDatePicker.CustomFormat = "yyyy-MM-dd";
 
         _reportNumberBox.Name = "txtReportNumber";
         _reportDatePicker.Name = "dtpReportDate";
-        _typeBox.Name = "cmbReportType";
         _companyBox.Name = "txtCompany";
         _contactBox.Name = "txtContact";
-        _addressBox.Name = "txtAddress";
-        _phoneBox.Name = "txtPhone";
+        _machineSerialBox.Name = "txtMachineSerial";
         _modelBox.Name = "txtModel";
+        _contractBox.Name = "txtContract";
+        _projectBox.Name = "txtProject";
 
-        SetBounds(_reportNumberBox, 118, 30, 240, 26);
+        SetBounds(_reportNumberBox, 132, 30, 226, 26);
         SetBounds(_reportDatePicker, 470, 30, 150, 26);
-        SetBounds(_typeBox, 730, 30, 180, 26);
-        SetBounds(_companyBox, 118, 68, 300, 26);
+        SetBounds(_companyBox, 132, 68, 286, 26);
         SetBounds(_contactBox, 535, 68, 225, 26);
-        SetBounds(_phoneBox, 118, 106, 220, 26);
+        SetBounds(_machineSerialBox, 132, 106, 226, 26);
         SetBounds(_modelBox, 535, 106, 225, 26);
-        SetBounds(_addressBox, 118, 142, 792, 26);
+        SetBounds(_contractBox, 132, 142, 226, 26);
+        SetBounds(_projectBox, 535, 142, 225, 26);
 
         StyleTextInput(_reportNumberBox);
         StyleTextInput(_companyBox);
         StyleTextInput(_contactBox);
-        StyleTextInput(_addressBox);
-        StyleTextInput(_phoneBox);
+        StyleTextInput(_machineSerialBox);
         StyleTextInput(_modelBox);
-        StyleCombo(_typeBox);
+        StyleTextInput(_contractBox);
+        StyleTextInput(_projectBox);
 
         container.Controls.AddRange([
-            CreateLabel("lblReportNumber", "Report No.", 18, 32, 95, 23),
+            CreateLabel("lblReportNumber", "Report No.", 18, 32, 112, 23),
             _reportNumberBox,
             CreateLabel("lblReportDate", "Date", 390, 32, 65, 23),
             _reportDatePicker,
-            CreateLabel("lblType", "Type", 675, 32, 60, 23),
-            _typeBox,
-            CreateLabel("lblCompany", "Company", 18, 70, 95, 23),
+            CreateLabel("lblCompany", "Company", 18, 70, 112, 23),
             _companyBox,
             CreateLabel("lblContact", "Contact", 450, 70, 80, 23),
             _contactBox,
-            CreateLabel("lblPhone", "Phone", 18, 108, 95, 23),
-            _phoneBox,
+            CreateLabel("lblMachineSerial", "Machine Serial", 18, 108, 112, 23),
+            _machineSerialBox,
             CreateLabel("lblModel", "Model No.", 450, 108, 80, 23),
             _modelBox,
-            CreateLabel("lblAddress", "Address", 18, 144, 95, 23),
-            _addressBox
+            CreateLabel("lblContract", "Contract No.", 18, 144, 112, 23),
+            _contractBox,
+            CreateLabel("lblProject", "Project No.", 450, 144, 80, 23),
+            _projectBox
         ]);
         return container;
     }
@@ -277,31 +266,26 @@ public sealed class MainForm : Form
         _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Item", DataPropertyName = nameof(ServiceReportItem.ItemNumber), Width = 55 });
         _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Description", DataPropertyName = nameof(ServiceReportItem.Description), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 180 });
         _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Action By", DataPropertyName = nameof(ServiceReportItem.ActionBy), Width = 110 });
-        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Added Date", DataPropertyName = nameof(ServiceReportItem.AddedDate), Width = 105, DefaultCellStyle = new DataGridViewCellStyle { Format = "yyyy-MM-dd" } });
-        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Est. Completion", DataPropertyName = nameof(ServiceReportItem.EstimatedCompletionDate), Width = 120, DefaultCellStyle = new DataGridViewCellStyle { Format = "yyyy-MM-dd" } });
-        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Completed", DataPropertyName = nameof(ServiceReportItem.DateCompleted), Width = 105, DefaultCellStyle = new DataGridViewCellStyle { Format = "yyyy-MM-dd" } });
-        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Solution / Comments", DataPropertyName = nameof(ServiceReportItem.SolutionComments), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 200 });
+        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "From", DataPropertyName = nameof(ServiceReportItem.AddedDate), Width = 105, DefaultCellStyle = new DataGridViewCellStyle { Format = "yyyy-MM-dd" } });
+        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "To", DataPropertyName = nameof(ServiceReportItem.DateCompleted), Width = 105, DefaultCellStyle = new DataGridViewCellStyle { Format = "yyyy-MM-dd" } });
+        _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Status / Solution / Comments", DataPropertyName = nameof(ServiceReportItem.SolutionComments), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 200 });
         container.Controls.Add(_itemsGrid);
         return container;
     }
 
     private Control BuildSummaryPanel()
     {
-        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 616), new Size(934, 108));
+        var container = CreateSection("grpResultApproval", "Result And Approval", new Point(16, 616), new Size(934, 144));
 
         _doneBox.Name = "chkDone";
-        _noteBox.Name = "txtNote";
         _engineerBox.Name = "txtEngineer";
         _directorBox.Name = "txtDirector";
         _commentBox.Name = "txtComment";
-        _noteBox.Multiline = true;
         _commentBox.Multiline = true;
         SetBounds(_doneBox, 118, 30, 120, 26);
-        SetBounds(_noteBox, 318, 26, 592, 30);
-        SetBounds(_engineerBox, 118, 68, 210, 26);
-        SetBounds(_directorBox, 420, 68, 210, 26);
-        SetBounds(_commentBox, 720, 64, 190, 30);
-        StyleTextInput(_noteBox);
+        SetBounds(_engineerBox, 370, 30, 190, 26);
+        SetBounds(_directorBox, 718, 30, 190, 26);
+        SetBounds(_commentBox, 118, 68, 792, 66);
         StyleTextInput(_engineerBox);
         StyleTextInput(_directorBox);
         StyleTextInput(_commentBox);
@@ -311,13 +295,11 @@ public sealed class MainForm : Form
         container.Controls.AddRange([
             CreateLabel("lblDone", "Done", 18, 32, 95, 23),
             _doneBox,
-            CreateLabel("lblNote", "Note", 265, 32, 50, 23),
-            _noteBox,
-            CreateLabel("lblEngineer", "Engineer", 18, 70, 95, 23),
+            CreateLabel("lblEngineer", "Seller Rep.", 265, 32, 100, 23),
             _engineerBox,
-            CreateLabel("lblDirector", "Director", 350, 70, 70, 23),
+            CreateLabel("lblDirector", "Buyer Rep.", 610, 32, 100, 23),
             _directorBox,
-            CreateLabel("lblComment", "Comment", 650, 70, 75, 23),
+            CreateLabel("lblComment", "Remark", 18, 70, 95, 23),
             _commentBox
         ]);
         return container;
@@ -329,18 +311,21 @@ public sealed class MainForm : Form
         {
             Name = "pnlActionButtons",
             Location = new Point(16, 50),
-            Size = new Size(430, 42)
+            Size = new Size(540, 42)
         };
-        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(0, 4), Size = new Size(96, 34) };
-        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(108, 4), Size = new Size(144, 34) };
-        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(264, 4), Size = new Size(136, 34) };
+        var newButton = new Button { Name = "btnNew", Text = "New", Location = new Point(0, 4), Size = new Size(84, 34) };
+        var saveButton = new Button { Name = "btnSave", Text = "Save", Location = new Point(96, 4), Size = new Size(96, 34) };
+        var exportExcelButton = new Button { Name = "btnExportExcel", Text = "Export Excel", Location = new Point(204, 4), Size = new Size(144, 34) };
+        var exportPdfButton = new Button { Name = "btnExportPdf", Text = "Export PDF", Location = new Point(360, 4), Size = new Size(136, 34) };
         StyleSecondaryButton(exportPdfButton);
         StyleSecondaryButton(exportExcelButton);
         StylePrimaryButton(saveButton);
+        StyleSecondaryButton(newButton);
         exportPdfButton.Click += (_, _) => ExportPdf();
         exportExcelButton.Click += (_, _) => ExportExcel();
         saveButton.Click += (_, _) => SaveReport();
-        buttons.Controls.AddRange([exportPdfButton, exportExcelButton, saveButton]);
+        newButton.Click += (_, _) => NewReport();
+        buttons.Controls.AddRange([newButton, saveButton, exportExcelButton, exportPdfButton]);
         return buttons;
     }
 
@@ -419,14 +404,13 @@ public sealed class MainForm : Form
         _currentReportId = 0;
         _reportNumberBox.Text = $"SR-{DateTime.Now:yyyyMMdd-HHmm}";
         _reportDatePicker.Value = DateTime.Today;
-        _typeBox.SelectedItem = ReportType.Normal;
         _companyBox.Clear();
         _contactBox.Clear();
-        _addressBox.Clear();
-        _phoneBox.Clear();
+        _machineSerialBox.Clear();
         _modelBox.Clear();
+        _contractBox.Clear();
+        _projectBox.Clear();
         _doneBox.Checked = false;
-        _noteBox.Clear();
         _engineerBox.Clear();
         _directorBox.Clear();
         _commentBox.Clear();
@@ -508,14 +492,13 @@ public sealed class MainForm : Form
             Id = _currentReportId,
             ReportNumber = _reportNumberBox.Text,
             ReportDate = _reportDatePicker.Value.Date,
-            Type = (ReportType)_typeBox.SelectedItem!,
             Company = _companyBox.Text,
             ContactName = _contactBox.Text,
-            Address = _addressBox.Text,
-            Phone = _phoneBox.Text,
+            MachineSerial = _machineSerialBox.Text,
             ModelNumber = _modelBox.Text,
+            ContractNumber = _contractBox.Text,
+            ProjectNumber = _projectBox.Text,
             IsDone = _doneBox.Checked,
-            Note = _noteBox.Text,
             ServiceEngineer = _engineerBox.Text,
             Director = _directorBox.Text,
             Comment = _commentBox.Text,
@@ -539,14 +522,13 @@ public sealed class MainForm : Form
         _currentReportId = report.Id;
         _reportNumberBox.Text = report.ReportNumber;
         _reportDatePicker.Value = report.ReportDate;
-        _typeBox.SelectedItem = report.Type;
         _companyBox.Text = report.Company;
         _contactBox.Text = report.ContactName;
-        _addressBox.Text = report.Address;
-        _phoneBox.Text = report.Phone;
+        _machineSerialBox.Text = report.MachineSerial;
         _modelBox.Text = report.ModelNumber;
+        _contractBox.Text = report.ContractNumber;
+        _projectBox.Text = report.ProjectNumber;
         _doneBox.Checked = report.IsDone;
-        _noteBox.Text = report.Note;
         _engineerBox.Text = report.ServiceEngineer;
         _directorBox.Text = report.Director;
         _commentBox.Text = report.Comment;
